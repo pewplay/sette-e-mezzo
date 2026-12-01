@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sette e Mezzo</title>
+  <link rel="stylesheet" href="style.css">
+  <style>:root { --bg: #3a1f12; --accent: #e2b13c; }</style>
+</head>
+<body>
+  <main id="game-container">
+    <canvas id="game" aria-label="Sette e Mezzo game area"></canvas>
+
+    <div class="topbar">
+      <button id="pause-btn" class="icon-btn" type="button" aria-label="Pause"></button>
+      <button id="mute-btn" class="icon-btn" type="button" aria-label="Mute"></button>
+    </div>
+
+    <!-- Menu / pausa / fine partita -->
+    <div id="overlay" class="overlay">
+      <div class="overlay-content">
+        <h1 id="overlay-title"></h1>
+        <p id="overlay-text"></p>
+        <div id="overlay-choices"></div>
+        <div id="overlay-buttons"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Percorsi SEMPRE relativi: il gioco viene pubblicato in /<nome-repo>/play/ -->
+  <script>window.PP_INFO = {"howToPlay": "Choose a chip and press Deal. Press Card to take another card, or Stand to keep your total. If you go over seven and a half you lose. Otherwise the bank plays: you win if your total is higher than the bank's or if the bank goes over.", "controls": [{"input": "Card (C / Space)", "action": "Take another card"}, {"input": "Stand (S / Enter)", "action": "Keep your total"}, {"input": "1 – 4", "action": "Choose the bet"}, {"input": "Esc / P", "action": "Pause"}], "tips": ["With five or more, the risk of going over grows fast.", "Picture cards are worth only one half, so twelve of the forty cards are safe.", "The bank wins ties: standing on a low total rarely pays.", "With the Matta, the King of Coins always fits your hand."]};</script>
+  <script src="kit.js"></script>
+  <script src="art.js"></script>
+  <script src="itcards.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

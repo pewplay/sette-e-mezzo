@@ -1,0 +1,64 @@
+{
+  "$schema": "https://raw.githubusercontent.com/pewplay/pewplay/main/schema/game.schema.json",
+  "title": "Sette e Mezzo",
+  "description": "Get close to seven and a half without going over and beat the bank in the classic Italian card game. Free Sette e Mezzo in your browser.",
+  "about": "Sette e Mezzo, seven and a half, is the Italian cousin of blackjack and a favourite at family tables during the Christmas holidays. It is played with the 40-card Italian deck, with its suits of coins, cups, swords and clubs and its Jack, Knight and King.\n\nNumber cards from Ace to Seven are worth their value, while the three picture cards are worth just one half. You start with one card and can ask for more one at a time, trying to get as close as possible to seven and a half. Go over and you lose your bet at once. When you stand, the bank reveals its hidden card and draws until it beats you or decides to stop.\n\nThe bank wins ties, but a royal seven and a half, a Seven with a picture card in your first two cards, pays double. Turn on the Matta rule and the King of Coins becomes wild, taking the best value for your hand. Chips are only for fun and can be reset at any time.",
+  "howToPlay": "Choose a chip and press Deal. Press Card to take another card, or Stand to keep your total. If you go over seven and a half you lose. Otherwise the bank plays: you win if your total is higher than the bank's or if the bank goes over.",
+  "controls": [
+    {
+      "input": "Card (C / Space)",
+      "action": "Take another card"
+    },
+    {
+      "input": "Stand (S / Enter)",
+      "action": "Keep your total"
+    },
+    {
+      "input": "1 – 4",
+      "action": "Choose the bet"
+    },
+    {
+      "input": "Esc / P",
+      "action": "Pause"
+    }
+  ],
+  "tips": [
+    "With five or more, the risk of going over grows fast.",
+    "Picture cards are worth only one half, so twelve of the forty cards are safe.",
+    "The bank wins ties: standing on a low total rarely pays.",
+    "With the Matta, the King of Coins always fits your hand."
+  ],
+  "faq": [
+    {
+      "question": "Is Sette e Mezzo free to play?",
+      "answer": "Yes. Sette e Mezzo is free and runs in your browser. The chips are play money with no real value."
+    },
+    {
+      "question": "How much are the picture cards worth?",
+      "answer": "The Jack, the Knight and the King are each worth one half point. Number cards are worth their face value."
+    },
+    {
+      "question": "What is a royal seven and a half?",
+      "answer": "A Seven and a picture card as your first two cards. It pays double instead of even money."
+    }
+  ],
+  "category": "Card",
+  "tags": [
+    "sette e mezzo",
+    "italian cards",
+    "card game",
+    "seven and a half",
+    "christmas"
+  ],
+  "author": "PewPlay",
+  "playMode": "SinglePlayer",
+  "orientation": "any",
+  "cover": "cover.jpg",
+  "screenshots": [
+    "screenshots/1.jpg",
+    "screenshots/2.jpg",
+    "screenshots/3.jpg"
+  ],
+  "added": "2026-12-01",
+  "draft": false
+}
