@@ -102,12 +102,15 @@
 
   function face(c, x, y, w, h, card, hl) {
     const r = w * 0.08;
-    const art = window.PP && PP.art;
     c.save();
     c.shadowColor = 'rgba(0,0,0,.3)'; c.shadowBlur = w * 0.09; c.shadowOffsetY = w * 0.035;
     rr(c, x, y, w, h, r); c.fillStyle = '#fbf6e9'; c.fill();
     c.restore();
-    if (art) { c.save(); rr(c, x, y, w, h, r); c.clip(); c.translate(x, y); c.fillStyle = art.pat(c, 'paper', { color: '#fcf6e6', scale: 0.5 }); c.fillRect(0, 0, w, h); c.restore(); }
+    /* paper tint from code (no external art helper) */
+    c.save(); rr(c, x, y, w, h, r); c.clip();
+    var pg = c.createLinearGradient(x, y, x + w, y + h);
+    pg.addColorStop(0, '#fcf6e6'); pg.addColorStop(1, '#f3e8cf');
+    c.fillStyle = pg; c.fillRect(x, y, w, h); c.restore();
     rr(c, x + 0.5, y + 0.5, w - 1, h - 1, r); c.strokeStyle = 'rgba(60,50,30,.28)'; c.lineWidth = 1; c.stroke();
     // numero nell'angolo
     c.fillStyle = SUIT_COL[card.s];
