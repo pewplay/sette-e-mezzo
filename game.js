@@ -535,8 +535,8 @@
       : 'Next hand: the bank swaps';
     if (!passOpen) {
       canvas.setAttribute('aria-label', 'Sette e Mezzo table. ' +
-        (v.pCards ? n[v.bettor] + ': ' + v.pCards.map(cardName).join(', ') + ' (' + fmtT(v.pTotal) + '). ' : n[v.bettor] + ' has ' + v.pN + ' covered cards. ') +
-        (v.bCards ? 'Bank: ' + v.bCards.map(cardName).join(', ') + ' (' + fmtT(v.bTotal) + ').' : 'The bank card is covered.'));
+        (v.pCards && v.pCards.length ? n[v.bettor] + ': ' + v.pCards.map(cardName).join(', ') + ' (' + fmtT(v.pTotal) + '). ' : n[v.bettor] + ' has ' + v.pN + ' covered cards. ') +
+        (v.bCards && v.bCards.length ? 'Bank: ' + v.bCards.map(cardName).join(', ') + ' (' + fmtT(v.bTotal) + ').' : 'The bank card is covered.'));
     }
     renderControls(v);
   }
@@ -663,8 +663,36 @@
     else if (a === 'hit') doHit();
     else if (a === 'stand') doStand(false);
   }
+  /* Firebase RTDB relay drops null and empty arrays and stores arrays
+     as numeric-keyed objects: rebuild the snapshot shape on receipt
+     (covered cards stay absent — redaction is by visibility, below). */
+  function asArray(v) {
+    if (Array.isArray(v)) return v;
+    var out = [];
+    if (v && typeof v === 'object') {
+      Object.keys(v).forEach(function (k) { if (/^\d+$/.test(k)) out[+k] = v[k]; });
+    }
+    return out;
+  }
+  function normalizeSnapshot(snap) {
+    var pVis = snap.bettor === 1 || snap.phase === 'bank' || snap.phase === 'done' || snap.phase === 'over';
+    snap.stacks = asArray(snap.stacks);
+    snap.stacks = [snap.stacks[0] || 0, snap.stacks[1] || 0];
+    snap.pN = snap.pN || 0; snap.bN = snap.bN || 0;
+    snap.pCards = pVis ? asArray(snap.pCards) : null;
+    snap.bCards = snap.revealed ? asArray(snap.bCards) : null;
+    snap.pTotal = typeof snap.pTotal === 'number' ? snap.pTotal : null;
+    snap.bTotal = typeof snap.bTotal === 'number' ? snap.bTotal : null;
+    snap.bet = snap.bet || 0; snap.deckN = snap.deckN || 0;
+    snap.msg = snap.msg || ''; snap.lastWin = snap.lastWin || 0;
+    snap.revealed = !!snap.revealed; snap.over = !!snap.over;
+    snap.winner = typeof snap.winner === 'number' ? snap.winner : -2;
+    snap.rule = snap.rule || 0; snap.streak = snap.streak || 0; snap.moves = snap.moves || 0;
+    return snap;
+  }
   function applySnapshot(snap) {
     if (!snap || snap.seq <= appliedSeq) return;
+    snap = normalizeSnapshot(snap);
     if (room && room.isHost) { appliedSeq = snap.seq; return; }
     var prev = G, wasOver = G && G.over;
     appliedSeq = snap.seq; G = snap; localLock = false;
