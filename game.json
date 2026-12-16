@@ -3,7 +3,7 @@
   "title": "Sette e Mezzo",
   "description": "Get close to seven and a half without going over and beat the bank in the classic Italian card game. Free in your browser, alone or with a friend.",
   "about": "Sette e Mezzo, seven and a half, is the Italian cousin of blackjack and a favourite at family tables during the Christmas holidays. It is played with the 40-card Italian deck, with its suits of coins, cups, swords and clubs and its Jack, Knight and King.\n\nNumber cards from Ace to Seven are worth their value, while the three picture cards are worth just one half. You start with one card and can ask for more one at a time, trying to get as close as possible to seven and a half. Go over and you lose your bet at once. When you stand, the bank reveals its hidden card and draws until it beats you or decides to stop.\n\nThe bank wins ties, but a royal seven and a half, a Seven with a picture card in your first two cards, pays double. Turn on the Matta rule and the King of Coins becomes wild, taking the best value for your hand. Chips are only for fun and can be reset at any time.\n\nAgainst the computer you bet your saved chips hand after hand. With two players, on the same device or online, you play a match: both start with 200 chips, each hand one of you bets and the other is the bank, deciding whether to draw; the bank swaps every hand and the richer stack at the end wins.",
-  "howToPlay": "Choose a chip and press Deal. Press Card to take another card, or Stand to keep your total. If you go over seven and a half you lose. Otherwise the bank reveals its covered card and plays: you win if your total is higher than the bank's or if the bank goes over, and the bank wins ties. A royal seven and a half pays double. With two players on one device or online, both start with 200 chips and take turns being the bank over 6, 10 or 16 hands; pass the device when the screen asks so cards stay hidden, or share a code online.",
+  "howToPlay": "Choose a chip and press Deal; the big totals at the top show your hand against the bank. Press Card to take another card, or Stand to keep your total. If you go over seven and a half you lose. Otherwise the bank reveals its covered card and plays: you win if your total is higher than the bank's or if the bank goes over, and the bank wins ties. A royal seven and a half pays double. With two players on one device or online, both start with 200 chips and take turns being the bank over 6, 10 or 16 hands; pass the device when the screen asks so cards stay hidden, or share a code online. The red button top-right switches fullscreen, and online a small ping readout sits bottom-left.",
   "controls": [
     {
       "input": "Card (C / Space)",
@@ -20,6 +20,10 @@
     {
       "input": "Esc / P",
       "action": "Pause"
+    },
+    {
+      "input": "Red button (top-right)",
+      "action": "Fullscreen on or off"
     }
   ],
   "tips": [
@@ -48,7 +52,7 @@
     },
     {
       "question": "Can I play Sette e Mezzo online against a friend?",
-      "answer": "Yes. Choose Online, create a game and share the six-character code, join with a friend's code, or use quick match to play whoever is waiting."
+      "answer": "Yes. Choose Online, create a game and share the six-character code, join with a friend's code, or use quick match to play whoever is waiting. A small ping readout bottom-left shows the connection while you play."
     },
     {
       "question": "What is the Matta?",
