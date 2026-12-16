@@ -11,8 +11,11 @@
    one player bets against the other, who is the bank and decides
    whether to draw; the bank swaps every hand and the richer stack
    after the last hand wins.
-   Sette e Mezzo is turn-based, so there is no pewplay-net.js / latency
-   rule 4a: online, the host holds the deck and both hands and
+   Zero-bar shell in the game's own colours (wood, green felt, cream,
+   gold, cups red): mode/turn panel top-left, big hand totals top-centre,
+   red fullscreen + pause/sound top-right, mini ping bottom-left online
+   only. Sette e Mezzo is turn-based, so there is no pewplay-net.js /
+   latency rule 4a: online, the host holds the deck and both hands and
    arbitrates every bet, card and stand; the guest sends only the
    action and receives a redacted snapshot — the bank's covered card
    is never sent before the reveal, and the bettor's cards are not
@@ -78,14 +81,22 @@
   /* ---------- DOM ---------- */
   var startEl = document.getElementById('start');
   var stageEl = document.getElementById('stage');
-  var hudEl = document.getElementById('hud');
+  var hudModeEl = document.getElementById('hud-mode');
+  var hudModeName = document.getElementById('hud-mode-name');
+  var scoreEl = document.getElementById('scoreboard');
+  var sbSideL = document.getElementById('sb-side-l'), sbSideR = document.getElementById('sb-side-r');
+  var sbNameL = document.getElementById('sb-name-l'), sbNameR = document.getElementById('sb-name-r');
+  var sbScoreL = document.getElementById('sb-score-l'), sbScoreR = document.getElementById('sb-score-r');
+  var sbSubL = document.getElementById('sb-sub-l'), sbSubR = document.getElementById('sb-sub-r');
+  var sbBet = document.getElementById('sb-bet'), sbMidSub = document.getElementById('sb-mid-sub');
+  var pingEl = document.getElementById('ping'), pingMs = document.getElementById('ping-ms');
+  var btnPause = document.getElementById('btn-pause'), btnFs = document.getElementById('btn-fullscreen');
   var overlayEl = document.getElementById('overlay');
   var passEl = document.getElementById('pass');
   var resultEl = document.getElementById('result');
   var hintEl = document.getElementById('hint');
   var controlsEl = document.getElementById('controls');
   var hudTurn = document.getElementById('hud-turn');
-  var hudScore = document.getElementById('hud-score');
   var hudDeck = document.getElementById('hud-deck');
   var recordEl = document.getElementById('record');
   var canvas = document.getElementById('game');
@@ -103,6 +114,7 @@
   var stateSeq = 0, appliedSeq = 0, localLock = false;
   var againMe = false, againPeer = false;
   var lastPeerSeen = 0, lastPeerBeat = 0, beatTimer = 0, waitingShown = false, hiddenSince = 0;
+  var netRtt = null;   // mini ping readout, online only
   var timers = [];
   function after(sec, fn) { timers.push({ t: sec, fn: fn }); }
 
@@ -374,6 +386,7 @@
   }
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
+      if (e.key === 'Escape' && fsElement()) return;   // Esc leaves fullscreen, no pause
       if (panelOpen && paused) { hidePanel(); e.preventDefault(); return; }
       if (playing && !panelOpen && !passOpen) { pauseGame(); e.preventDefault(); }
       return;
@@ -396,24 +409,26 @@
   /* ---------- geometry & drawing ---------- */
   function geo() {
     var W = canvas.clientWidth, H = canvas.clientHeight;
-    var cw = clamp(Math.min(W / 4.8, (H - 215) / 2 / 1.65), 36, 116), ch = cw * 1.65;
-    var bankY = H < 480 ? 46 : 54;
-    var handY = H - ch - (H < 480 ? 104 : 148);
-    return { W: W, H: H, cw: cw, ch: ch, bankY: bankY, handY: handY,
-             deckX: W - cw * 0.8 - Math.max(18, W * 0.035), deckY: (bankY + ch + handY) / 2 - ch * 0.4, midY: (bankY + ch + handY) / 2 };
+    var row = H < 520 && W > H * 1.55;   // phone landscape: hands side by side
+    var top = row ? 96 : W <= 640 ? 168 : 122;
+    var bottom = row ? 104 : 156;
+    var cw = row
+      ? clamp(Math.min(W / 6.4, (H - top - bottom) / 1.65), 40, 118)
+      : clamp(Math.min(W / 3.6, (H - top - bottom) / 2 / 1.65), 36, 124);
+    var ch = cw * 1.65;
+    var bankY = top, handY = row ? top : H - ch - bottom;
+    var midY = row ? top + ch / 2 : (bankY + ch + handY) / 2;
+    return { W: W, H: H, cw: cw, ch: ch, row: row, bankY: bankY, handY: handY,
+             bankX: row ? W * 0.70 : W / 2, handX: row ? W * 0.30 : W / 2,
+             deckX: row ? W / 2 - cw * 0.31 : W - cw * 0.8 - Math.max(20, W * 0.04),
+             deckY: row ? top + 6 : midY - ch * 0.4, deckW: cw * (row ? 0.62 : 0.8),
+             midY: midY };
   }
   function slotPos(side, i, n, g) {
     var step = Math.min(g.cw * 0.62, (g.W - 70 - g.cw) / Math.max(1, n - 1));
-    var x0 = g.W / 2 - ((n - 1) * step + g.cw) / 2;
+    var cx = side === 'p' ? g.handX : g.bankX;
+    var x0 = cx - ((n - 1) * step + g.cw) / 2;
     return { x: x0 + i * step, y: side === 'p' ? g.handY : g.bankY };
-  }
-  function pill(c, cx, cy, text, fill, col) {
-    c.font = '800 13px system-ui, sans-serif';
-    var w = Math.max(44, c.measureText(text).width + 24);
-    c.fillStyle = fill;
-    c.beginPath(); c.roundRect(cx - w / 2, cy - 13, w, 26, 13); c.fill();
-    c.fillStyle = col; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillText(text, cx, cy + 0.5);
   }
   function drawChip(c, x, y, r, v) {
     var col = { 5: '#d23b3b', 10: '#2f6db5', 25: '#2e8b4a', 50: '#1d1d24' }[v] || '#b97a06';
@@ -429,9 +444,21 @@
     var v = view(); if (!v) return;
     var W = canvas.clientWidth, H = canvas.clientHeight;
     var light = document.documentElement.getAttribute('data-theme') === 'light';
-    /* the original wooden table with green felt */
-    ctx.fillStyle = light ? '#8a5a33' : '#2b1a10';
+    /* the wooden Christmas table with green felt */
+    ctx.fillStyle = light ? '#8a5a33' : '#3a2413';
     ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = light ? 'rgba(60,32,10,.35)' : 'rgba(0,0,0,.4)';
+    ctx.lineWidth = 2;
+    for (var py = 46; py < H; py += 92) {
+      ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(W, py); ctx.stroke();
+    }
+    ctx.strokeStyle = light ? 'rgba(255,220,170,.16)' : 'rgba(255,220,170,.08)';
+    ctx.lineWidth = 1;
+    for (var gy = 18; gy < H; gy += 23) {
+      ctx.beginPath();
+      for (var gx = 0; gx <= W; gx += 64) ctx.lineTo(gx, gy + Math.sin(gx / 90 + gy) * 2.5);
+      ctx.stroke();
+    }
     var m = Math.min(W, H) * 0.03;
     ctx.save();
     ctx.beginPath(); ctx.roundRect(m, m, W - 2 * m, H - 2 * m, 22); ctx.clip();
@@ -446,9 +473,23 @@
     ctx.beginPath(); ctx.roundRect(m, m, W - 2 * m, H - 2 * m, 22); ctx.stroke();
     ctx.strokeStyle = 'rgba(255,230,180,.18)'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.roundRect(m + 3, m + 3, W - 2 * m - 6, H - 2 * m - 6, 20); ctx.stroke();
+    /* stitched gold line just inside the felt edge */
+    ctx.strokeStyle = 'rgba(226,177,60,.5)'; ctx.lineWidth = 2; ctx.setLineDash([7, 6]);
+    ctx.beginPath(); ctx.roundRect(m + 12, m + 12, W - 2 * m - 24, H - 2 * m - 24, 16); ctx.stroke();
+    ctx.setLineDash([]);
 
-    var g = geo(), n = names(), mk = marks();
-    var bank = 1 - v.bettor;
+    var g = geo();
+    /* gold ring in the middle of the felt */
+    ctx.save();
+    ctx.strokeStyle = 'rgba(226,177,60,.34)'; ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.ellipse(W / 2, g.midY, Math.min(W * 0.30, 330), Math.min(H * 0.20, 118), 0, 0, 7);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(226,177,60,.18)'; ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.ellipse(W / 2, g.midY, Math.min(W * 0.30, 330) - 9, Math.min(H * 0.20, 118) - 9, 0, 0, 7);
+    ctx.stroke();
+    ctx.restore();
     /* felt lettering */
     ctx.save(); ctx.globalAlpha = 0.13;
     ctx.fillStyle = '#fff3c4'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -458,7 +499,7 @@
     ctx.fillText('the bank wins ties · royal 7½ pays double', W / 2, g.midY + 16);
     ctx.restore();
     /* deck */
-    for (var k = 3; k >= 0; k--) IC.back(ctx, g.deckX - k * 1.5, g.deckY - k * 1.5, g.cw * 0.8, g.ch * 0.8);
+    for (var k = 3; k >= 0; k--) IC.back(ctx, g.deckX - k * 1.5, g.deckY - k * 1.5, g.deckW, g.deckW * 1.65);
     var flyingKeys = {};
     anims.forEach(function (a) { if (a.card) flyingKeys[keyOf(a.card)] = 1; });
     function drawHand(cards, count, side) {
@@ -481,18 +522,10 @@
       if (a.back || passOpen) IC.back(ctx, fx, fy, g.cw, g.ch);
       else IC.face(ctx, fx, fy, g.cw, g.ch, a.card, isMatta(a.card, v.rule) ? 'sel' : null);
     });
-    /* the bet, as a chip in the middle */
-    if (v.bet > 0 && v.phase !== 'bet') drawChip(ctx, W / 2 - g.cw * 1.5, g.midY, 24, v.bet);
-    /* badges */
-    var actor = actorOf(v);
-    if (v.bN) pill(ctx, W / 2, g.bankY + g.ch + 17,
-      mk[bank] + ' ' + n[bank] + ' · bank ' + (passOpen || v.bTotal === null ? '?' : fmtT(v.bTotal)),
-      actor === bank ? 'rgba(226,177,60,.95)' : 'rgba(0,0,0,.42)',
-      actor === bank ? '#2a1a00' : '#fff');
-    if (v.pN) pill(ctx, W / 2, g.handY - 18,
-      mk[v.bettor] + ' ' + n[v.bettor] + ' ' + (passOpen || v.pTotal === null ? '?' : fmtT(v.pTotal)),
-      actor === v.bettor ? 'rgba(226,177,60,.95)' : 'rgba(0,0,0,.42)',
-      actor === v.bettor ? '#2a1a00' : '#fff');
+    /* the bet, as a chip in the middle of the ring */
+    if (v.bet > 0 && v.phase !== 'bet') {
+      drawChip(ctx, g.row ? W / 2 : Math.max(36, W / 2 - g.cw * 1.55), g.row ? g.midY + g.ch * 0.34 : g.midY, 24, v.bet);
+    }
     bursts.forEach(function (b) {
       ctx.save(); ctx.globalAlpha = Math.max(0, 1 - b.t);
       ctx.fillStyle = b.col;
@@ -508,6 +541,18 @@
   window.addEventListener('resize', resize);
 
   /* ---------- UI ---------- */
+  function syncChrome() {
+    hudModeEl.classList.toggle('hidden', !playing);
+    scoreEl.classList.toggle('hidden', !playing);
+    btnPause.classList.toggle('hidden', !playing);
+    var ping = playing && mode === 'online' && netRtt != null;
+    pingEl.classList.toggle('hidden', !ping);
+    if (ping) {
+      var ms = Math.round(netRtt);
+      pingMs.textContent = ms + ' ms';
+      pingEl.className = ms <= 150 ? '' : ms <= 400 ? 'warn' : 'bad';
+    }
+  }
   function updateUI() {
     var v = view(); if (!v) return;
     var n = names(), mk = marks(), bank = 1 - v.bettor, actor = actorOf(v);
@@ -518,12 +563,24 @@
     else if (v.phase === 'bank') turnText = mk[bank] + ' ' + n[bank] + ' · bank to play';
     else turnText = 'Hand over';
     if (myTurn() && !v.over && v.phase !== 'done') turnText += ' — your turn';
+    hudModeName.textContent = mode === 'cpu' ? 'vs the Bank' : mode === 'duo' ? '2 players' : 'Online';
     hudTurn.textContent = turnText;
-    hudScore.textContent = mode === 'cpu'
-      ? '● You ' + v.stacks[0] + ' chips' + (v.streak > 1 ? ' · ' + v.streak + ' in a row' : '')
-      : mk[0] + ' ' + n[0] + ' ' + v.stacks[0] + ' · ' + mk[1] + ' ' + n[1] + ' ' + v.stacks[1] + ' chips';
-    hudDeck.textContent = (mode === 'cpu' ? 'vs the bank' : 'Hand ' + v.handNo + '/' + v.handsTotal) +
-      (v.bet ? ' · bet ' + v.bet : '') + (v.rule === 1 ? ' · Matta wild' : '');
+    hudDeck.textContent = (v.rule === 1 ? 'Matta wild' : 'Classic rules') +
+      (v.deckN ? ' · ' + v.deckN + ' in deck' : '') +
+      (mode === 'cpu' && v.streak > 1 ? ' · ' + v.streak + ' wins in a row' : '');
+    /* scoreboard: bettor left, bank right, hand totals big */
+    sbNameL.textContent = mk[v.bettor] + ' ' + n[v.bettor];
+    sbNameR.textContent = mk[bank] + ' ' + n[bank] + (n[bank] === 'Bank' ? '' : ' · bank');
+    sbScoreL.textContent = passOpen || !v.pN ? '—' : v.pTotal === null ? '?' : fmtT(v.pTotal);
+    sbScoreR.textContent = passOpen || !v.bN ? '—' : v.bTotal === null ? '?' : fmtT(v.bTotal);
+    sbSubL.textContent = v.stacks[v.bettor] + ' chips';
+    sbSubR.textContent = mode === 'cpu' ? 'royal 7½ pays double' : v.stacks[bank] + ' chips';
+    sbBet.textContent = v.bet ? 'BET ' + v.bet : 'PLACE YOUR BET';
+    sbMidSub.textContent = mode === 'cpu' ? 'BANK WINS TIES'
+      : 'HAND ' + v.handNo + '/' + v.handsTotal;
+    sbSideL.classList.toggle('turn', !v.over && actor === v.bettor);
+    sbSideR.classList.toggle('turn', !v.over && actor === bank);
+    syncChrome();
     hintEl.textContent = v.over ? ''
       : passOpen ? 'Cards stay hidden until the next player is ready'
       : v.phase === 'bet' || (mode === 'cpu' && v.phase === 'done')
@@ -547,9 +604,9 @@
     controlsEl.innerHTML = '';
     if (passOpen || v.over) return;
     var betPhase = v.phase === 'bet' || (mode === 'cpu' && v.phase === 'done');
-    function btn(label, primary, fn, disabled) {
+    function btn(label, primary, fn, disabled, cls) {
       var b = document.createElement('button');
-      b.type = 'button'; b.className = 'pp-btn' + (primary ? ' primary' : '');
+      b.type = 'button'; b.className = 'pp-btn' + (primary ? ' primary' : '') + (cls ? ' ' + cls : '');
       b.textContent = label; b.disabled = !!disabled;
       b.addEventListener('click', function () { b.blur(); sClick(); fn(); });
       controlsEl.appendChild(b);
@@ -572,8 +629,8 @@
       if (mode === 'cpu' && v.phase === 'bank') { btn('Bank is playing…', false, function () {}, true); return; }
       if (!myTurn()) { btn('Waiting…', false, function () {}, true); return; }
       var mustStand = v.phase === 'player' && v.pTotal === 7.5;
-      if (!mustStand) btn('Card', true, function () { humanAct('hit'); });
-      btn('Stand', mustStand, function () { humanAct('stand'); });
+      if (!mustStand) btn('Card', false, function () { humanAct('hit'); }, false, 'act-card');
+      btn('Stand', false, function () { humanAct('stand'); }, false, 'act-stand');
     } else if (v.phase === 'done' && mode !== 'cpu') {
       btn('Next hand', true, function () { humanAct('next'); }, !myTurn());
     }
@@ -736,10 +793,11 @@
     playing = true; paused = false; passOpen = false; localLock = false;
     againMe = false; againPeer = false; timers = [];
     stateSeq = 0; appliedSeq = 0; G = null; waitingShown = false; controlsSig = '';
-    lastPeerSeen = performance.now(); lastPeerBeat = 0; beatTimer = 0;
+    lastPeerSeen = performance.now(); lastPeerBeat = 0; beatTimer = 0; netRtt = null;
     startEl.classList.add('hidden'); passEl.classList.add('hidden');
-    stageEl.classList.remove('hidden'); hudEl.classList.remove('hidden');
-    hidePanel(); resize();
+    stageEl.classList.remove('hidden');
+    hidePanel(); resize(); syncChrome();
+    sendProbe('ping', performance.now());
     if (r.isHost) {
       resetMatch(0);                       // host bets first
       resultEl.textContent = 'You bet first. ' + matchHands + ' hands, 200 chips each, the bank swaps every hand.';
@@ -754,6 +812,11 @@
       lastPeerSeen = performance.now();
       var d = m.d || m;
       if (!d.k && m.type) d = { k: m.type, a: d.a, v: d.v };
+      if (d.k === 'ping') { sendProbe('pong', d.t); return; }
+      if (d.k === 'pong') {
+        if (d.t) { var rtt = performance.now() - d.t; netRtt = netRtt == null ? rtt : netRtt + (rtt - netRtt) * 0.4; syncChrome(); }
+        return;
+      }
       if (d.k === 'act') hostReceiveAct(d.a, d.v);
       else if (d.k === 'again') { againPeer = true; checkRematch(); }
     }
@@ -772,6 +835,16 @@
   function leftAlone(text) {
     if (!playing || mode !== 'online') return;
     showPanel('Online', text, 'Main menu', openMenu, 'Main menu', openMenu);
+  }
+  function sendProbe(k, t) {
+    if (!room) return;
+    var m = { k: k, t: t };
+    try {
+      if (!room.sendDirect(m, { reliable: true })) {
+        var pr = room.send(k, m);
+        if (pr && pr.catch) pr.catch(function () {});
+      }
+    } catch (e) { /* ping is best-effort */ }
   }
   function leaveOnline() {
     if (room) { var r = room; room = null; try { r.leave(); } catch (e) {} }
@@ -799,8 +872,8 @@
     sessionFirst = swapFirst ? 1 - sessionFirst : 0;
     viewer = m === 'duo' ? sessionFirst : 0;
     startEl.classList.add('hidden'); passEl.classList.add('hidden');
-    stageEl.classList.remove('hidden'); hudEl.classList.remove('hidden');
-    hidePanel(); resize();
+    stageEl.classList.remove('hidden');
+    hidePanel(); resize(); syncChrome();
     resetMatch(m === 'duo' ? sessionFirst : 0);
     resultEl.textContent = m === 'cpu'
       ? 'Place your bet. Get close to 7½ without going over.'
@@ -814,8 +887,8 @@
     leaveOnline();
     playing = false; paused = false; passOpen = false; timers = [];
     hidePanel(); passEl.classList.add('hidden');
-    stageEl.classList.add('hidden'); hudEl.classList.add('hidden');
-    startEl.classList.remove('hidden');
+    stageEl.classList.add('hidden');
+    startEl.classList.remove('hidden'); syncChrome();
     updateRecord();
   }
   function pauseGame() {
@@ -825,7 +898,7 @@
       showPanel('Paused', 'Online games keep going — your rival can still play.', 'Resume', hidePanel, 'Leave game', openMenu);
     } else {
       paused = true;
-      showPanel('Paused', hudScore.textContent + ' · ' + hudDeck.textContent,
+      showPanel('Paused', hudTurn.textContent + ' · ' + sbSubL.textContent + ' · ' + hudDeck.textContent,
         'Resume', hidePanel, 'Main menu', openMenu);
     }
   }
@@ -854,11 +927,37 @@
     if (!window.PewPlayLobby) return;
     window.PewPlayLobby.open({ game: GAME_ID, max: 2, title: 'Play online', gameTitle: 'Sette e Mezzo', onReady: startOnline, onCancel: openMenu });
   });
-  document.getElementById('btn-pause').addEventListener('click', function (e) { e.currentTarget.blur(); pauseGame(); });
+  btnPause.addEventListener('click', function (e) { e.currentTarget.blur(); pauseGame(); });
   var soundBtn = document.getElementById('btn-sound');
   function syncSound() { soundBtn.setAttribute('aria-pressed', String(!muted)); soundBtn.setAttribute('aria-label', muted ? 'Sound off' : 'Sound on'); }
   soundBtn.addEventListener('click', function (e) { e.currentTarget.blur(); muted = !muted; store('muted', muted); syncSound(); if (!muted) sClick(); });
-  syncSound(); updateRecord();
+  syncSound(); updateRecord(); syncChrome();
+
+  /* ---------- fullscreen: red button in the game, also in the menu ----------
+     Safari iPhone has no element fullscreen: button hidden. If the
+     request is refused (iframe without allowfullscreen) it hides too. */
+  function fsElement() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
+  function fsSupported() {
+    var el = document.documentElement;
+    return !!((document.fullscreenEnabled || document.webkitFullscreenEnabled) &&
+              (el.requestFullscreen || el.webkitRequestFullscreen));
+  }
+  function syncFs() { btnFs.setAttribute('aria-label', fsElement() ? 'Exit fullscreen' : 'Enter fullscreen'); }
+  if (!fsSupported()) btnFs.classList.add('hidden');
+  document.addEventListener('fullscreenchange', syncFs);
+  document.addEventListener('webkitfullscreenchange', syncFs);
+  btnFs.addEventListener('click', function (e) {
+    e.currentTarget.blur(); sClick();
+    try {
+      var pr;
+      if (fsElement()) pr = document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen();
+      else {
+        var el = document.documentElement;
+        pr = el.requestFullscreen ? el.requestFullscreen() : el.webkitRequestFullscreen();
+      }
+      if (pr && pr.catch) pr.catch(function () { btnFs.classList.add('hidden'); });
+    } catch (err) { btnFs.classList.add('hidden'); }
+  });
 
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) {
@@ -886,7 +985,7 @@
     }
     if (mode === 'online' && room && playing) {
       beatTimer -= dt;
-      if (beatTimer <= 0) { beatTimer = 2; try { room.setMine({ t: Date.now() }); } catch (e) {} }
+      if (beatTimer <= 0) { beatTimer = 2; try { room.setMine({ t: Date.now() }); } catch (e) {} sendProbe('ping', performance.now()); }
       var v = view();
       var silent = (now - lastPeerSeen) / 1000;
       if (silent > 30 && v && !v.over) { leftAlone('Your rival lost the connection or closed the game.'); lastPeerSeen = now; }

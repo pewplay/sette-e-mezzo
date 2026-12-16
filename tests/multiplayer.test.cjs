@@ -54,7 +54,7 @@ const logs = [];
   await sleep(3500);
   const info = async p => p.evaluate(() => ({
     result: document.getElementById('result').textContent,
-    hud: document.getElementById('hud-score').textContent,
+    hud: document.getElementById('scoreboard').textContent.replace(/\s+/g,' '),
     deck: document.getElementById('hud-deck').textContent,
     aria: document.getElementById('game').getAttribute('aria-label'),
     panel: !document.getElementById('overlay').classList.contains('hidden'),
